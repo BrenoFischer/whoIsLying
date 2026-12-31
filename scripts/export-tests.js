@@ -137,7 +137,9 @@ function buildCase(test, caseId) {
   };
 }
 
-function buildJson(tests) {
+// Numbering continues after the tests already in Qase. Its import option "Replace
+// matching test cases" matches by id, so starting from 1 again could overwrite them.
+function buildJson(tests, firstCaseId, firstSuiteId) {
   // Group tests by suite (test plan), preserving order
   const suiteMap = new Map();
   tests.forEach(test => {
@@ -145,8 +147,8 @@ function buildJson(tests) {
     suiteMap.get(test.plan).push(test);
   });
 
-  let caseId = 1;
-  let suiteId = 1;
+  let caseId = firstCaseId;
+  let suiteId = firstSuiteId;
 
   const suites = [...suiteMap.entries()].map(([planName, planTests]) => ({
     id: suiteId++,
@@ -185,7 +187,10 @@ function main() {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const outputPath = path.join(ROOT, `qase_import_${timestamp}.json`);
 
-  fs.writeFileSync(outputPath, buildJson(newTests), 'utf8');
+  const exportedPlans = new Set(allTests.filter(t => exported.has(t.id)).map(t => t.plan));
+  const json = buildJson(newTests, exported.size + 1, exportedPlans.size + 1);
+
+  fs.writeFileSync(outputPath, json, 'utf8');
   console.log(`Exported ${newTests.length} test case(s) to: ${path.basename(outputPath)}`);
 
   newTests.forEach(t => exported.add(t.id));
