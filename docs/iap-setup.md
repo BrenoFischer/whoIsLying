@@ -35,11 +35,11 @@ fire.
 | 1b | Unit tests — error & edge cases (7 tests) | ✅ done |
 | 2 | Dev build verifies native bridge end-to-end | ✅ done |
 | 3 | Google Play Console product registration | ✅ done |
-| 4 | Sandbox purchase flow on emulator/device | 🔄 buying and reinstalling pass, cancelling left |
+| 4 | Sandbox purchase flow on emulator/device | ✅ done |
 | 5 | Restore + reinstall scenarios | 🔄 passes on the same account, second account left |
-| 6 | Network failures, refunds, retries | 🔄 offline launch passes, the rest is left |
+| 6 | Network failures, refunds, retries | 🔄 slow, declined and offline cases pass; refund, interrupted purchase and cleared Play Store data left |
 
-### Where we stopped (2026-12-30)
+### Where we stopped (2026-12-31)
 
 Build 26 (0.11.0) is live on the **internal test**, whose only testers are the
 developer's own accounts. The closed beta still has build 25, whose store shows real
@@ -47,17 +47,24 @@ prices but has none of the fixes in build 26. Its testers are not license tester
 so assume they would pay real money.
 
 Tested on the Pixel 9 emulator (Android 16), with the game installed from the
-Play Store and a license tester account. The Halloween pack was bought with a
-test card. Results per test case are in `test_plans.md`, Test Plan 15.
+Play Store and a license tester account. All three packs were bought with
+test cards, so a refund is needed before testing another purchase. Results per test case are in `test_plans.md`, Test Plan 15.
 
 **Next, in this order:**
 
-1. Cancel a purchase, then buy with the slow test card. Use Countries or
-   Professions, because Halloween is already owned on the test account.
-2. The other open boxes in Steps 4 to 6: declined payment, interrupted purchase,
-   Play Store data cleared, refund.
+1. Finish the refund test. The Halloween test order was refunded with "Remove
+   entitlement" on 2026-12-31 at 09:36 (Brazil time). Google dropped it from the
+   purchase list at once, and the pack stayed open on the first launch, as
+   intended. It should lock on the first launch after 10:37.
+2. The other open boxes in Steps 5 and 6. The interrupted purchase can reuse the
+   refunded pack.
 3. The design round in `docs/design-fixes.md`, with its QA pass.
-4. Merge the older bug fixes (players with the same name, missing translations),
+4. Small fix for the next build: when the payment window closes, the app reloads
+   Google's purchase list, which can lag and miss a payment that just became
+   pending. If that reload is applied last, "Payment pending" goes back to "Buy
+   now!" until the next refresh. Not seen on screen, and the pack stays locked
+   either way. Keep a new pending pack for a few seconds in `applyPurchases`.
+5. Merge the older bug fixes (players with the same name, missing translations),
    which are on their own branch, then build again and update the closed beta.
 
 ---
@@ -219,7 +226,7 @@ Run through these on the emulator, eyes on the Metro logs:
       → confirm with the license tester account → sheet closes → pack flips
       to **Owned** (green check) → restart the app → it stays Owned (verifies
       AsyncStorage cache hydration on next launch)
-- [ ] **Cancel**: tap **Buy now!** → tap **Cancel** in the Play sheet → no
+- [x] **Cancel**: tap **Buy now!** → tap **Cancel** in the Play sheet → no
       alert appears → no log line, no warning, pack stays locked
       *(this regression-tests the `UserCancelled` swallow path)*
 - [x] **Restore on reinstall**: uninstall the app from the emulator
@@ -254,7 +261,7 @@ Once Step 4's happy path works, exercise the restore-specific paths:
 
 ## Step 6 — network and error edges
 
-- [ ] **Pending payment**: buy with "Slow test card, approves after a few
+- [x] **Pending payment**: buy with "Slow test card, approves after a few
       minutes" → pack stays locked and shows "Payment pending" → unlocks once
       approved. Repeat with the card that declines → pack never unlocks
 - [ ] **Interrupted purchase**: confirm a purchase and force-close the app right
@@ -263,7 +270,7 @@ Once Step 4's happy path works, exercise the restore-specific paths:
       if not acknowledged)
 - [ ] **Play Store data cleared**: own a pack → clear the Google Play Store
       app's data → relaunch online → pack is still Owned
-- [ ] **Pending payment in the background**: as above, but leave the app until
+- [x] **Pending payment in the background**: as above, but leave the app until
       the payment is approved, then return → pack unlocks without a restart
 - [x] **Offline launch**: own a pack → airplane mode → force-close and reopen →
       pack is still Owned

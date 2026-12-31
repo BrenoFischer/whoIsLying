@@ -308,7 +308,7 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 | TC-015.4 | Pass | R$17.99 on all three packs | |
 | TC-015.5 | — | | |
 | TC-015.6 | Pass | Halloween pack; a Halloween game was started with it | |
-| TC-015.7 | — | Next test | |
+| TC-015.7 | Pass | 2026-12-31, Countries pack; Buy works again right after | |
 | TC-015.8 | — | | |
 | TC-015.9 | Pass | Also in airplane mode | |
 | TC-015.10 | Pass | After a reinstall the pack was already unlocked on first launch; Restore then showed the message | |
@@ -316,15 +316,15 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 | TC-015.12 | — | | |
 | TC-015.13 | Pass | | |
 | TC-015.14 | — | | |
-| TC-015.15 | — | Next test | |
-| TC-015.16 | — | | |
+| TC-015.15 | Pass | 2026-12-31: approved with the app open (Countries) and in the background (Professions). Both stayed locked until approved, about 1 minute later | |
+| TC-015.16 | Pass | 2026-12-31, Professions pack: "Payment pending" while waiting, never unlocked, Buy now back after returning to the app | |
 | TC-015.17 | — | Not interrupted yet; a normal purchase was acknowledged within 1 second and not refunded after 3 minutes | |
 | TC-015.18 | — | | |
 | TC-015.19 | Pass | Restore also works offline | |
 | TC-015.20 | — | | |
 | TC-015.21 | — | | |
 
-Test Plan 15 was run on 2026-12-30 with build 26 (0.11.0), installed from the Play Store on the Pixel 9 emulator (Android 16). "—" means not run. Interface problems found on the way are in `docs/design-fixes.md`.
+Test Plan 15 was run on 2026-12-30 and 2026-12-31 with build 26 (0.11.0), installed from the Play Store on the Pixel 9 emulator (Android 16). "—" means not run. Interface problems found on the way are in `docs/design-fixes.md`.
 
 *(Continue for all test plans before a release)*
 
