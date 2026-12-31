@@ -236,9 +236,18 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 | TC-015.7 | Cancelled purchase is silent | Tap Buy, then cancel in the platform sheet | No error alert appears; pack remains locked | High |
 | TC-015.8 | Purchase failure shows alert | Simulate a non-cancellation purchase error | A "Purchase failed — please try again" alert appears; pack remains locked | High |
 | TC-015.9 | Ownership persists across restarts | Purchase a pack, force-close and reopen the app | The pack is still shown as Owned without any network call | Critical |
-| TC-015.10 | Restore purchases | On a reinstall or new device, tap "Restore purchases" | Previously purchased packs are re-unlocked; a confirmation alert is shown | Critical |
-| TC-015.11 | Restore with nothing to restore | Tap "Restore purchases" as a user with no prior purchases | A success alert is still shown; no ownership changes occur | Medium |
+| TC-015.10 | Restore purchases | On a reinstall or new device, tap "Restore purchases" | Previously purchased packs are re-unlocked; a "Purchases restored" alert is shown | Critical |
+| TC-015.11 | Restore with nothing to restore | Tap "Restore purchases" as a user with no prior purchases | A "No purchases found" alert is shown, not a success message; no ownership changes occur | High |
 | TC-015.12 | Expo Go / non-native environment | Open the app in Expo Go | Paid packs are locked; the app does not crash; free content works normally | High |
+| TC-015.13 | Pack characters locked pre-purchase | Without the Halloween pack, open the character picker | Halloween characters are dimmed with a lock; tapping one opens the Store and does not select it | Critical |
+| TC-015.14 | Locked character carried over | Start a new game with a player, saved player or past group that used a Halloween character, without the pack | That player gets a free character nobody else is using; name and score are kept | High |
+| TC-015.15 | Pending payment | Buy a pack with the "Slow test card, approves after a few minutes" | Pack stays locked and shows "Payment pending"; it unlocks once the payment is approved, also when the app was in the background at that moment | Critical |
+| TC-015.16 | Declined pending payment | Buy a pack with the "Slow test card, declines after a few minutes" | Pack never unlocks; it can be bought again after leaving and returning to the app | High |
+| TC-015.17 | Interrupted purchase | Confirm a purchase and force-close the app immediately, then reopen it | Pack is unlocked and the order is not refunded by Google later | Critical |
+| TC-015.18 | Refund relocks | Refund an order with "Remove entitlement" in Play Console, then launch the app online twice, at least an hour apart | Pack is still open after the first launch and locked after the second | High |
+| TC-015.20 | Play Store data cleared | Own a pack, clear the Google Play Store app's data, relaunch online | Pack is still Owned | Critical |
+| TC-015.21 | Store unreachable at launch | Launch in airplane mode, reconnect, open the Store | Real prices load and buying works without restarting the app | High |
+| TC-015.19 | Offline launch keeps packs | Own a pack, turn on airplane mode, force-close and reopen the app | Pack is still Owned and playable | Critical |
 
 ---
 
@@ -293,6 +302,29 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 | TC-012.24 | — | | |
 | TC-012.25 | — | | |
 | TC-012.26 | — | | |
+| TC-015.1 | Partial | Base categories show no lock; only Foods was opened | |
+| TC-015.2 | — | Halloween category showed as locked; tapping it was not tested | |
+| TC-015.3 | Pass | | |
+| TC-015.4 | Pass | R$17.99 on all three packs | |
+| TC-015.5 | — | | |
+| TC-015.6 | Pass | Halloween pack; a Halloween game was started with it | |
+| TC-015.7 | — | Next test | |
+| TC-015.8 | — | | |
+| TC-015.9 | Pass | Also in airplane mode | |
+| TC-015.10 | Pass | After a reinstall the pack was already unlocked on first launch; Restore then showed the message | |
+| TC-015.11 | Pass | English and Portuguese | |
+| TC-015.12 | — | | |
+| TC-015.13 | Pass | | |
+| TC-015.14 | — | | |
+| TC-015.15 | — | Next test | |
+| TC-015.16 | — | | |
+| TC-015.17 | — | Not interrupted yet; a normal purchase was acknowledged within 1 second and not refunded after 3 minutes | |
+| TC-015.18 | — | | |
+| TC-015.19 | Pass | Restore also works offline | |
+| TC-015.20 | — | | |
+| TC-015.21 | — | | |
+
+Test Plan 15 was run on 2026-12-30 with build 26 (0.11.0), installed from the Play Store on the Pixel 9 emulator (Android 16). "—" means not run. Interface problems found on the way are in `docs/design-fixes.md`.
 
 *(Continue for all test plans before a release)*
 
@@ -316,8 +348,8 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 | 12 — History & Saved Players | 26 | 6 | 15 | 5 |
 | 13 — Game Modes | 7 | 0 | 5 | 2 |
 | 14 — Timed Rounds | 7 | 2 | 5 | 0 |
-| 15 — Store & In-App Purchases | 12 | 5 | 4 | 3 |
-| **Total** | **125** | **26** | **77** | **22** |
+| 15 — Store & In-App Purchases | 21 | 10 | 9 | 2 |
+| **Total** | **134** | **31** | **82** | **21** |
 
 ---
 
@@ -336,9 +368,18 @@ Game, history, and purchase logic is covered by the automated test suite:
 - Covers `HistoryContext` API surface: hydration from AsyncStorage, persistence, `getSavedPlayerByName`, `deleteSavedPlayer`, `getAutoDeleteCandidates` (room check, fewest-matches ordering, createdAt tie-breaking), `commitAutoSave`, `updateSavedPlayerStats`, and `recordMatch` (prepend order, 20-entry cap)
 
 **`__tests__/PurchaseContext.test.tsx`**
-- 13 unit tests covering both happy and error paths against a mocked `expo-iap`
-- Covers the `IAP_AVAILABLE` gate (Expo Go fallback), purchase success/cancel/error handling, `finishTransaction` being called even for unknown SKUs, AsyncStorage hydration of owned packs, and restore
+- Unit tests covering both happy and error paths against a mocked `expo-iap`
+- Covers the `IAP_AVAILABLE` gate (Expo Go fallback), purchase success/cancel/error handling, `finishTransaction` being called even for unknown SKUs, AsyncStorage hydration of owned packs, restore results, pending payments, acknowledging purchases found on launch, and relocking after a refund
 - Only present on branches with the store feature merged in (not yet on `main`)
+
+**`__tests__/characterAccess.test.ts`**
+- Which characters are locked without the Halloween pack, and how players holding one are given a free character
+
+**`__tests__/purchaseWithRealLibrary.test.tsx`**
+- Buying, acknowledging, failed purchase queries and reconnecting, on the real `expo-iap` JavaScript with only the native module faked
+
+**`__tests__/storeScreens.test.tsx`**
+- Component tests for the Store's restore messages and pending button, locked characters in the picker, and the character swap on the create-game screen
 
 Tests run with `npm test`; coverage report with `npm run test:coverage`
 
@@ -357,7 +398,7 @@ Tests run with `npm test`; coverage report with `npm run test:coverage`
 
 ### Release Blockers (must pass 100%)
 - All Critical manual test cases
-- All automated unit tests (93 total once the store feature is merged: 56 `GameContext` + 24 `HistoryContext` + 13 `PurchaseContext`; 80 on branches without the store feature)
+- All automated tests (`npm test`)
 - No crashes on devices running Android 7.0+
 
 ### Release Goals (must pass 95%)

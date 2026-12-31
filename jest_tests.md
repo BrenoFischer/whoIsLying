@@ -4,7 +4,7 @@
 
 The automated test suite covers the entire business logic layer of the application through three context files — `GameContext` (game state and rules), `HistoryContext` (player persistence and match recording), and `PurchaseContext` (in-app purchase state and persistence, only present on branches with the store feature). Every function exposed by each context has dedicated tests that validate its behaviour in isolation.
 
-**Test files:** `__tests__/GameContext.test.tsx`, `__tests__/HistoryContext.test.tsx`, `__tests__/PurchaseContext.test.tsx`
+**Test files:** `__tests__/GameContext.test.tsx`, `__tests__/HistoryContext.test.tsx`, `__tests__/PurchaseContext.test.tsx`, `__tests__/characterAccess.test.ts`, `__tests__/storeScreens.test.tsx`, `__tests__/purchaseWithRealLibrary.test.tsx`
 **Framework:** Jest 29 + React Native Testing Library
 **Execution:** `npm test`
 
@@ -15,13 +15,13 @@ Note: `GameContext.test.tsx` does not yet cover the `setGameMode`, `setTimedRoun
 ## Test Results
 
 ```
-Test Suites: 3 passed, 3 total
-Tests:       93 passed, 93 total
+Test Suites: 6 passed, 6 total
+Tests:       150 passed, 150 total
 Snapshots:   0 total
 Pass rate:   100%
 ```
 
-(80 passed, 80 total across 2 suites on branches without `PurchaseContext`, e.g. `main`.)
+(80 passed, 80 total across 2 suites on `main`, which does not have the store yet.)
 
 ---
 
@@ -425,11 +425,15 @@ The cancel-vs-rethrow split is the core contract `app/store.tsx` depends on: a c
 ✓ real failures from the native callback ARE logged for debugging
 ```
 
-### Suite 5 — Restore (2 tests)
+### Suite 5 — Restore (6 tests)
 
 ```
-✓ restore flow: availablePurchases from the store hydrate ownership
+✓ connecting to the store unlocks packs bought on another install
 ✓ restorePurchases() delegates to the native restore implementation
+✓ restore result is 'restored' when the store has a paid purchase
+✓ restore result is 'none' when the store has nothing
+✓ restore result is 'pending' when the only purchase is unpaid
+✓ restore result fails when the store cannot be reached
 ```
 
 ### Suite 6 — Transaction Finalization (1 test)
@@ -439,6 +443,29 @@ The cancel-vs-rethrow split is the core contract `app/store.tsx` depends on: a c
 ```
 
 Belt-and-suspenders protection: `finishTransaction` must be called even for a product ID no longer present in `PACKS`, or Android leaves the purchase stuck "pending" forever on every future launch.
+
+### Suite 7 — Delayed Payments (2 tests)
+
+A purchase reported as `pending` has not been paid. It must stay locked, must not be finished, and must unlock when the store later reports it as `purchased`.
+
+### Suite 8 — Unacknowledged Purchases (3 tests)
+
+Google refunds purchases that are not acknowledged within 3 days. A purchase found unacknowledged on launch is finished, and a failed attempt is retried by restore.
+
+### Suite 9 — Relocking
+
+Refunded packs are relocked, but on Android an empty purchase list also means "the query failed". A pack must be missing on two launches at least an hour apart, with the store answering product requests. These tests pin that outages, failed requests, a healthy launch in between and a successful restore all keep the pack unlocked.
+
+### Suite 10 — Buying and Returning to the App
+
+Buying reconnects first when the store was unreachable at launch. Returning to the app picks up delayed payments that were approved or declined meanwhile.
+
+### Suite 11 — Edge Cases (2 tests)
+
+```
+✓ buying a pack the store says is already owned unlocks it
+✓ a purchase that lands before the cache is read does not wipe other packs
+```
 
 ---
 

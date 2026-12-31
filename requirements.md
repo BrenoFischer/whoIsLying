@@ -152,9 +152,14 @@ The app targets Android (Google Play Store, released) and iOS (Apple App Store, 
 | FR-014.4 | A category belonging to a paid pack the user does not own shall be shown locked (lock icon, reduced opacity) and unselectable; tapping it shall navigate to the Store. |
 | FR-014.5 | The Store screen shall display each paid pack's real, localised price when available from the platform store, falling back to a placeholder price otherwise. |
 | FR-014.6 | Purchased-pack ownership shall be cached locally so it persists across app restarts without a network call. |
-| FR-014.7 | The Store shall offer a "Restore purchases" action that re-syncs ownership from the platform's purchase history, for use after reinstalling or switching devices. |
+| FR-014.7 | The Store shall offer a "Restore purchases" action that re-syncs ownership from the platform's purchase history, for use after reinstalling or switching devices. It shall report whether purchases were found, none were found, a payment is pending, or the store could not be reached. |
 | FR-014.8 | User cancellation of a purchase shall fail silently, with no error alert; other purchase failures shall show a retry-oriented alert and leave the pack locked. |
 | FR-014.9 | The app shall run correctly in environments without native IAP support (e.g. Expo Go) by treating all paid packs as locked, without throwing. |
+| FR-014.10 | Characters belonging to a paid pack the user does not own shall be shown locked in the character picker and tapping one shall open the Store. Players carried over with such a character shall be given a free one. |
+| FR-014.11 | A purchase whose payment is pending shall not unlock its pack. The Store shall show it as "Payment pending" until the platform confirms the payment. |
+| FR-014.12 | Every paid purchase shall be acknowledged to the platform. If that fails, it shall be retried on the next launch or restore. |
+| FR-014.13 | A pack that was refunded, or belongs to another store account, shall be relocked once two launches at least an hour apart both find it missing while the store is answering. A single missing or failed answer shall never relock a pack. |
+| FR-014.14 | Returning to the app or opening the Store shall re-check purchases and load missing prices, reconnecting to the platform store if needed. |
 
 ---
 
@@ -399,4 +404,4 @@ locked category on the Select Category screen.
 
 **US-014** — As a user, I want to recover purchases I've already paid for after reinstalling the app.
 - A "Restore purchases" action re-syncs ownership from the platform's purchase history without requiring repurchase.
-- A cancelled or failed purchase leaves the pack locked and shows a retry-oriented alert, without crashing the app.
+- A failed purchase leaves the pack locked and shows a retry-oriented alert; a cancelled one leaves it locked silently.
