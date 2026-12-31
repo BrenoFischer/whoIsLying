@@ -42,3 +42,6 @@ app-example
 
 #exported files
 qase_import*
+
+# Claude Code sessions (EAS would upload their worktrees)
+.claude/
