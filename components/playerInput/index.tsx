@@ -126,6 +126,7 @@ export default function PlayerInput({
         <CharacterPicker
           availableCharacters={availableCharacterData}
           onSelect={handleSelectCharacter}
+          onOpenStore={() => setCharacterModalOpen(false)}
         />
       </CustomModal>
 

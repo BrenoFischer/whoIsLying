@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { scale, verticalScale, moderateScale } from 'react-native-size-matters';
@@ -10,6 +10,7 @@ import NewPlayerInput from '@/components/newPlayerInput';
 import Button from '@/components/button';
 import { GameContext } from '@/context/GameContext';
 import { HistoryContext } from '@/context/HistoryContext';
+import { usePurchase } from '@/context/PurchaseContext';
 import { colors } from '@/styles/colors';
 import Elipse from '@/components/elipse';
 import PlayerInput from '@/components/playerInput';
@@ -24,18 +25,21 @@ import { spacing } from '@/styles/spacing';
 import { radius } from '@/styles/radius';
 import { fontSize } from '@/styles/fontSize';
 import { characters, CharacterTheme } from '@/data/imagesData';
+import { getPackForCategory } from '@/data/packs';
 import CharacterPicker from '@/components/characterPicker';
 import ConfigMenu from '@/components/configMenu';
 import { ToggleButton } from '@/components/toggleButton';
 import SavedPlayersList from '@/components/savedPlayersList';
 import MatchHistory from '@/components/matchHistory';
 import { MatchRecord } from '@/types/MatchRecord';
+import { isCharacterUnlocked, replaceLockedCharacters } from '@/utils/characterAccess';
 
 const MAX_PLAYERS = 10;
 
 export default function CreateGame() {
   const { createGame, game, setCurrentScreen, setNumberOfImpostors, setRandomImpostors } = useContext(GameContext);
   const { savedPlayers, getSavedPlayerByName, getAutoDeleteCandidates, commitAutoSave } = useContext(HistoryContext);
+  const { isPurchased, isOwnershipLoaded } = usePurchase();
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -61,15 +65,27 @@ export default function CreateGame() {
   const { height } = useWindowDimensions();
   const characterImageSize = height * 0.15;
 
+  const unlockedCharacters = useMemo(
+    () => characters.filter(c => isCharacterUnlocked(c, isPurchased)),
+    [isPurchased]
+  );
   const usedCharacters = players.map(p => p.character);
-  const availableCharacters = characters.filter(
+  const availableCharacters = unlockedCharacters.filter(
     c => !usedCharacters.includes(c.name)
   );
+
+  // Players carried over from an earlier game may use a character from a pack
+  // that is locked now. Wait for ownership to load so owners keep theirs.
+  useEffect(() => {
+    if (!isOwnershipLoaded) return;
+    setPlayers(prev => replaceLockedCharacters(prev, isPurchased));
+  }, [isOwnershipLoaded, isPurchased]);
 
   const [currentImageName, setCurrentImageName] = useState<string>(() => {
     const used = game.players.map(p => p.character);
     return (
-      characters.find(c => !used.includes(c.name))?.name ?? characters[0].name
+      unlockedCharacters.find(c => !used.includes(c.name))?.name ??
+      unlockedCharacters[0].name
     );
   });
 
@@ -83,10 +99,10 @@ export default function CreateGame() {
       setCurrentImageName(
         filteredAvailable[0]?.name ??
           availableCharacters[0]?.name ??
-          characters[0].name
+          unlockedCharacters[0].name
       );
     }
-  }, [players, characterPickerFilter]);
+  }, [players, characterPickerFilter, unlockedCharacters]);
 
   const currentImageTheme =
     characters.find(c => c.name === currentImageName)?.theme ?? 'male';
@@ -127,35 +143,39 @@ export default function CreateGame() {
   }
 
   function handleSelectGroup(match: MatchRecord) {
-    const usedChars = new Set<string>();
+    const unlockedNames = new Set(unlockedCharacters.map(c => c.name));
+    const taken = new Set<string>();
+    const saved = match.players.map(mp =>
+      savedPlayers.find(s => s.id === mp.savedPlayerId)
+    );
 
-    const pickChar = (preferred: string): string => {
-      if (!usedChars.has(preferred)) {
-        usedChars.add(preferred);
-        return preferred;
+    // Everyone who can keep their character claims it first, so that finding
+    // one for the others never takes it away from them.
+    const kept = saved.map(s => {
+      const preferred = s?.preferredCharacter;
+      if (!preferred || !unlockedNames.has(preferred) || taken.has(preferred)) {
+        return undefined;
       }
-      const fallback = characters.find(c => !usedChars.has(c.name));
-      if (fallback) {
-        usedChars.add(fallback.name);
-        return fallback.name;
-      }
-      return characters[0].name;
+      taken.add(preferred);
+      return preferred;
+    });
+
+    const pickFree = (): string => {
+      const free =
+        unlockedCharacters.find(c => !taken.has(c.name)) ??
+        unlockedCharacters[0];
+      taken.add(free.name);
+      return free.name;
     };
 
-    const resolved: Player[] = match.players.map(mp => {
-      const saved = savedPlayers.find(s => s.id === mp.savedPlayerId);
-      const preferred = saved?.preferredCharacter
-        ?? characters.find(c => !usedChars.has(c.name))?.name
-        ?? characters[0].name;
-      return {
-        id: saved?.id ?? uuid.v4().toString(),
-        name: mp.name,
-        theme: saved?.preferredTheme ?? 'male',
-        character: pickChar(preferred),
-        score: 0,
-        matchScore: { scoreEvents: [], totalScore: 0 },
-      };
-    });
+    const resolved: Player[] = match.players.map((mp, i) => ({
+      id: saved[i]?.id ?? uuid.v4().toString(),
+      name: mp.name,
+      theme: saved[i]?.preferredTheme ?? 'male',
+      character: kept[i] ?? pickFree(),
+      score: 0,
+      matchScore: { scoreEvents: [], totalScore: 0 },
+    }));
 
     setPlayers(resolved);
     setLoadGroupModalOpen(false);
@@ -183,7 +203,11 @@ export default function CreateGame() {
   }
 
   function handleCreateGame() {
-    if (!game.category) {
+    // The category can belong to a pack that was relocked since it was chosen.
+    const pack = game.category ? getPackForCategory(game.category) : undefined;
+    const isCategoryLocked =
+      isOwnershipLoaded && !!pack && !pack.isFree && !isPurchased(pack.id);
+    if (!game.category || isCategoryLocked) {
       router.replace('/selectCategory');
       return;
     }
@@ -278,6 +302,7 @@ export default function CreateGame() {
         <CharacterPicker
           availableCharacters={availableCharacters}
           onSelect={handleSelectCharacter}
+          onOpenStore={() => setModalOpen(false)}
           themeFilter={characterPickerFilter}
           onThemeFilterChange={setCharacterPickerFilter}
         />
@@ -468,7 +493,7 @@ export default function CreateGame() {
           />
           <View style={{ paddingTop: verticalScale(spacing.md), gap: verticalScale(spacing.xs) }}>
             {players.map(player => {
-              const availableForPlayer = characters
+              const availableForPlayer = unlockedCharacters
                 .filter(
                   c =>
                     !usedCharacters.includes(c.name) ||

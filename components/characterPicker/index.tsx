@@ -8,19 +8,29 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { scale, verticalScale, moderateScale } from 'react-native-size-matters';
 
-import { CharacterData, CharacterTheme, themes } from '@/data/imagesData';
+import {
+  CharacterData,
+  characters,
+  CharacterTheme,
+  themes,
+} from '@/data/imagesData';
 import Character from '@/components/character';
+import { usePurchase } from '@/context/PurchaseContext';
 import { colors } from '@/styles/colors';
 import { fontSize } from '@/styles/fontSize';
 import { radius } from '@/styles/radius';
 import { useTranslation } from '@/translations';
+import { isCharacterUnlocked } from '@/utils/characterAccess';
 
 interface CharacterPickerProps {
   availableCharacters: CharacterData[];
   onSelect: (name: string) => void;
+  // Called before leaving for the Store, so the parent can close its modal.
+  onOpenStore?: () => void;
   themeFilter?: CharacterTheme | 'all';
   onThemeFilterChange?: (filter: CharacterTheme | 'all') => void;
 }
@@ -28,6 +38,7 @@ interface CharacterPickerProps {
 export default function CharacterPicker({
   availableCharacters,
   onSelect,
+  onOpenStore,
   themeFilter: controlledFilter,
   onThemeFilterChange,
 }: CharacterPickerProps) {
@@ -37,17 +48,34 @@ export default function CharacterPicker({
   const themeFilter = controlledFilter ?? internalFilter;
   const setThemeFilter = onThemeFilterChange ?? setInternalFilter;
   const { t } = useTranslation();
+  const { isPurchased } = usePurchase();
   const { height } = useWindowDimensions();
 
   const characterImageSize = height * 0.13;
 
+  const isLocked = (c: CharacterData) => !isCharacterUnlocked(c, isPurchased);
+
+  // Characters from packs the user doesn't own are listed last, with a lock.
+  const listed = [
+    ...availableCharacters.filter(c => !isLocked(c)),
+    ...characters.filter(isLocked),
+  ];
   const filtered =
     themeFilter === 'all'
-      ? availableCharacters
-      : availableCharacters.filter(c => c.theme === themeFilter);
+      ? listed
+      : listed.filter(c => c.theme === themeFilter);
 
   function hasAvailableForTheme(theme: CharacterTheme) {
-    return availableCharacters.some(c => c.theme === theme);
+    return listed.some(c => c.theme === theme);
+  }
+
+  function handlePress(character: CharacterData) {
+    if (isLocked(character)) {
+      onOpenStore?.();
+      router.push('/store');
+      return;
+    }
+    onSelect(character.name);
   }
 
   function themeIconColor(theme: CharacterTheme): string {
@@ -134,8 +162,24 @@ export default function CharacterPicker({
         }
         renderItem={({ item }) => (
           <View style={styles.imageItem}>
-            <TouchableOpacity onPress={() => onSelect(item.name)}>
-              <Character mood={item.name} size={characterImageSize} />
+            <TouchableOpacity
+              onPress={() => handlePress(item)}
+              accessibilityLabel={
+                isLocked(item) ? `${item.name}, ${t('Get Pack')}` : item.name
+              }
+            >
+              <View style={isLocked(item) && styles.lockedImage}>
+                <Character mood={item.name} size={characterImageSize} />
+              </View>
+              {isLocked(item) && (
+                <View style={styles.lockBadge}>
+                  <Ionicons
+                    name="lock-closed"
+                    size={moderateScale(14)}
+                    color={colors.white[100]}
+                  />
+                </View>
+              )}
             </TouchableOpacity>
           </View>
         )}
@@ -145,6 +189,17 @@ export default function CharacterPicker({
 }
 
 const styles = StyleSheet.create({
+  lockedImage: {
+    opacity: 0.4,
+  },
+  lockBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    padding: moderateScale(5),
+    borderRadius: moderateScale(radius.pill),
+    backgroundColor: colors.orange[200],
+  },
   themeFilterRow: {
     flexDirection: 'row',
     alignItems: 'center',

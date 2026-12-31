@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -34,12 +34,13 @@ const PACK_ART: Record<string, number> = {
 };
 
 function PackCard({ pack }: { pack: Pack }) {
-  const { isPurchased, purchasePack, storeProducts, isLoading } = usePurchase();
+  const { isPurchased, isPaymentPending, purchasePack, storeProducts, isLoading } = usePurchase();
   const { t, language } = useTranslation();
   const [purchasing, setPurchasing] = useState(false);
   const cardRef = useRef<FlipCardRef>(null);
 
   const owned = isPurchased(pack.id);
+  const paymentPending = isPaymentPending(pack.id);
   const storeProduct = pack.productId ? storeProducts[pack.productId] : null;
 
   const packCharacters = useMemo(() => {
@@ -161,11 +162,15 @@ function PackCard({ pack }: { pack: Pack }) {
         <TouchableOpacity
           style={styles.buyButton}
           onPress={handleBuy}
-          disabled={isLoading || purchasing}
+          disabled={isLoading || purchasing || paymentPending}
           activeOpacity={0.85}
         >
           <Text style={styles.buyButtonText}>
-            {purchasing || isLoading ? t('Processing...') : `${t('Buy now!')}  ${priceLabel}`}
+            {paymentPending
+              ? t('Payment pending')
+              : purchasing || isLoading
+                ? t('Processing...')
+                : `${t('Buy now!')}  ${priceLabel}`}
           </Text>
         </TouchableOpacity>
       )}
@@ -184,9 +189,14 @@ function PackCard({ pack }: { pack: Pack }) {
 }
 
 export default function Store() {
-  const { restorePurchases, isLoading, isPurchased } = usePurchase();
+  const { restorePurchases, refreshStore, isLoading, isPurchased } = usePurchase();
   const { t } = useTranslation();
   const [restoreInfoVisible, setRestoreInfoVisible] = useState(false);
+
+  // The app may have started offline, leaving us without prices.
+  useEffect(() => {
+    refreshStore();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const paidPacks = useMemo(() => PACKS.filter(p => !p.isFree), []);
   const ownedCount = useMemo(
@@ -198,8 +208,17 @@ export default function Store() {
   const handleRestore = useCallback(async () => {
     setRestoreInfoVisible(false);
     try {
-      await restorePurchases();
-      Alert.alert(t('Purchases restored'), t('Your purchases have been restored.'));
+      const result = await restorePurchases();
+      if (result === 'restored') {
+        Alert.alert(t('Purchases restored'), t('Your purchases have been restored.'));
+      } else if (result === 'pending') {
+        Alert.alert(t('Payment pending'), t('Your pack unlocks as soon as the store confirms the payment.'));
+      } else {
+        Alert.alert(
+          t('No purchases found'),
+          t('Check that you are online and signed in to the store with the account you used to buy.')
+        );
+      }
     } catch {
       Alert.alert(t('Restore failed'), t('Please try again.'));
     }
