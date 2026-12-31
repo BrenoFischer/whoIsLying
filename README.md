@@ -361,7 +361,8 @@ End-to-end tests will simulate real user journeys on a physical emulator — tap
 ### Future Enhancements
 
 - [ ] Store purchase of themes/characters
-- [ ] Spanish language support
+- [ ] Spanish language support, then French, German and Italian
+- [ ] AI voices that read the questions aloud, with themed voices in packs (see [docs/feature-ideas.md](./docs/feature-ideas.md))
 - [ ] End-to-end tests with Detox
 - [ ] Accessibility improvements (screen reader support)
 
