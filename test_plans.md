@@ -199,13 +199,16 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 
 | ID | Test Case | Steps | Expected Result | Priority |
 |---|---|---|---|---|
-| TC-013.1 | Select Party mode | On Select Game Mode, tap Party | numberOfImpostors=3, randomImpostors=false, setsOfQuestions=1, timedRound=true, roundDuration=5 are applied; navigates to Select Category | High |
-| TC-013.2 | Select Chaos mode | Tap Chaos | numberOfImpostors=1, randomImpostors=true, setsOfQuestions=1, timedRound=true, roundDuration=10 are applied | High |
-| TC-013.3 | Select Classic mode | Tap Classic | numberOfImpostors=1, randomImpostors=false, setsOfQuestions=2, timedRound=false are applied | High |
-| TC-013.4 | Select Mimic mode | Tap Mimic | Config is applied; rounds use mime/act-out prompts instead of verbal questions | High |
-| TC-013.5 | Select Custom mode | Tap Custom | No preset config is applied; navigates to Select Category with the config menu open | High |
+| TC-013.1 | Select Party mode | On Select Game Mode, tap Party, then Continue | The tap only opens the card. On Continue, numberOfImpostors=3, randomImpostors=false, setsOfQuestions=1, timedRound=true, roundDuration=5 are applied; navigates to Select Category | High |
+| TC-013.2 | Select Chaos mode | Tap Chaos, then Continue | numberOfImpostors=1, randomImpostors=true, setsOfQuestions=1, timedRound=true, roundDuration=10 are applied | High |
+| TC-013.3 | Select Classic mode | Tap Classic, then Continue | numberOfImpostors=1, randomImpostors=false, setsOfQuestions=2, timedRound=false are applied | High |
+| TC-013.4 | Select Mimic mode | Tap Mimic, then Continue | Config is applied; rounds use mime/act-out prompts instead of verbal questions | High |
+| TC-013.5 | Select Custom mode | Tap Custom, then Continue | No preset config is applied; navigates to Select Category with the config menu open | High |
 | TC-013.6 | Game mode label persists | Select any preset, navigate through Select Category and Create Game | The selected mode's name is shown in the header on both screens | Medium |
 | TC-013.7 | Mimic prompts have no exposure weighting | Play a full Mimic-mode match | Prompts are drawn from a single pool per category, not split into low/medium/high | Medium |
+| TC-013.8 | Mode cards open and close | Open Select Game Mode, then tap each mode | Classic is open on the first visit, the last mode played after that; only one card is open, with its description and facts; all five show how many players they need | High |
+| TC-013.9 | Opened card stays visible | On a small phone, tap Custom and then Mimic | The list scrolls until the whole opened card is visible above Continue | Medium |
+| TC-013.10 | Back from game modes | On Select Game Mode, use the arrow, then come back and use Android's Back button | Both go to the home screen; the app does not close | High |
 
 ---
 
@@ -303,7 +306,7 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 | TC-012.25 | — | | |
 | TC-012.26 | — | | |
 | TC-015.1 | Partial | Base categories show no lock; only Foods was opened | |
-| TC-015.2 | — | Halloween category showed as locked; tapping it was not tested | |
+| TC-015.2 | Pass | 2026-12-31, Halloween after its refund: lock and dimmed card, tapping it opens the Store | |
 | TC-015.3 | Pass | | |
 | TC-015.4 | Pass | R$17.99 on all three packs | |
 | TC-015.5 | — | | |
@@ -319,7 +322,7 @@ The testing philosophy is to test **behaviour, not implementation**. Tests asser
 | TC-015.15 | Pass | 2026-12-31: approved with the app open (Countries) and in the background (Professions). Both stayed locked until approved, about 1 minute later | |
 | TC-015.16 | Pass | 2026-12-31, Professions pack: "Payment pending" while waiting, never unlocked, Buy now back after returning to the app | |
 | TC-015.17 | — | Not interrupted yet; a normal purchase was acknowledged within 1 second and not refunded after 3 minutes | |
-| TC-015.18 | — | | |
+| TC-015.18 | Pass | 2026-12-31, Halloween: refunded 09:36, still open at 09:36 and 09:37, locked at 10:40 (store, category and characters). Countries and Professions stayed open | |
 | TC-015.19 | Pass | Restore also works offline | |
 | TC-015.20 | — | | |
 | TC-015.21 | — | | |
@@ -346,10 +349,10 @@ Test Plan 15 was run on 2026-12-30 and 2026-12-31 with build 26 (0.11.0), instal
 | 10 — Persistence & Resume | 3 | 1 | 2 | 0 |
 | 11 — Internationalisation | 4 | 0 | 4 | 0 |
 | 12 — History & Saved Players | 26 | 6 | 15 | 5 |
-| 13 — Game Modes | 7 | 0 | 5 | 2 |
+| 13 — Game Modes | 10 | 0 | 7 | 3 |
 | 14 — Timed Rounds | 7 | 2 | 5 | 0 |
 | 15 — Store & In-App Purchases | 21 | 10 | 9 | 2 |
-| **Total** | **134** | **31** | **82** | **21** |
+| **Total** | **137** | **31** | **84** | **22** |
 
 ---
 

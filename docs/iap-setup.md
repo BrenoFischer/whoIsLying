@@ -37,7 +37,7 @@ fire.
 | 3 | Google Play Console product registration | ✅ done |
 | 4 | Sandbox purchase flow on emulator/device | ✅ done |
 | 5 | Restore + reinstall scenarios | 🔄 passes on the same account, second account left |
-| 6 | Network failures, refunds, retries | 🔄 slow, declined and offline cases pass; refund, interrupted purchase and cleared Play Store data left |
+| 6 | Network failures, refunds, retries | 🔄 slow, declined, offline and refund cases pass; interrupted purchase, slow network and cleared Play Store data left |
 
 ### Where we stopped (2026-12-31)
 
@@ -48,23 +48,25 @@ so assume they would pay real money.
 
 Tested on the Pixel 9 emulator (Android 16), with the game installed from the
 Play Store and a license tester account. All three packs were bought with
-test cards, so a refund is needed before testing another purchase. Results per test case are in `test_plans.md`, Test Plan 15.
+test cards. Halloween was then refunded and locked again, so it can be bought again
+for the next test. Results per test case are in `test_plans.md`, Test Plan 15.
 
 **Next, in this order:**
 
-1. Finish the refund test. The Halloween test order was refunded with "Remove
-   entitlement" on 2026-12-31 at 09:36 (Brazil time). Google dropped it from the
-   purchase list at once, and the pack stayed open on the first launch, as
-   intended. It should lock on the first launch after 10:37.
-2. The other open boxes in Steps 5 and 6. The interrupted purchase can reuse the
-   refunded pack.
-3. The design round in `docs/design-fixes.md`, with its QA pass.
-4. Small fix for the next build: when the payment window closes, the app reloads
+1. The open boxes in Steps 5 and 6. The interrupted purchase can use the refunded
+   Halloween pack.
+2. The design round. The review is done (`docs/design/review.md`, 20 findings) and the
+   new game mode cards are built. Next: the three serious bugs (recording over 50
+   seconds locks the round, the store's Buy button is cut off on small phones, the vote
+   button covers the last player), then the logo choice
+   (`docs/design/icons/icon-options-5.png`), then the other findings and
+   `docs/design-fixes.md`, with a QA pass.
+3. Small fix for the next build: when the payment window closes, the app reloads
    Google's purchase list, which can lag and miss a payment that just became
    pending. If that reload is applied last, "Payment pending" goes back to "Buy
    now!" until the next refresh. Not seen on screen, and the pack stays locked
    either way. Keep a new pending pack for a few seconds in `applyPurchases`.
-5. Merge the older bug fixes (players with the same name, missing translations),
+4. Merge the older bug fixes (players with the same name, missing translations),
    which are on their own branch, then build again and update the closed beta.
 
 ---
@@ -280,7 +282,7 @@ These are harder to script — many require deliberate friction:
 - [ ] **Airplane mode mid-purchase**: tap Buy → toggle airplane mode while
       the Play sheet is up → confirm → expect an alert ("Purchase failed —
       please try again"). Pack stays locked. No AsyncStorage write happens.
-- [ ] **Refund**: in Play Console → Order management, issue a refund for
+- [x] **Refund**: in Play Console → Order management, issue a refund for
       a sandbox purchase → launch the app twice, at least an hour apart →
       the refunded pack is locked after the second launch.
       *Note: this can take up to 24h to propagate even in sandbox.*

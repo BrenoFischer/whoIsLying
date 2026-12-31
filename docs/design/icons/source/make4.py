@@ -1,0 +1,18 @@
+import sys,base64,os
+from make3 import ln,eye,ST,INK,CR,W
+def grad(i,a,b): return f'<radialGradient id="{i}" cx=".42" cy=".32" r=".85"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></radialGradient><rect width="108" height="108" fill="url(#{i})"/>'
+def q(x,y,k,c,w): return f'<g transform="translate({x} {y}) scale({k})"><path d="M-6-5C-6-10-3-12 .5-12C4.500-12 7-9.500 7-6C7-1.500 .8-1.500 .8 4" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round"/><circle cx=".8" cy="10.500" r="{w*.62}" fill="{c}"/></g>'
+def drop(x,y,k=1): return f'<g transform="translate({x} {y}) scale({k})"><path d="M0-8C4-2 5.500 0 5.500 3a5.500 5.500 0 0 1-11 0C-5.500 0-4-2 0-8Z" fill="#5CC8FF" {ST}/><path d="M-2 3.500a2.500 2.500 0 0 0 2 2.300" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/></g>'
+def load(root):
+    sara=base64.b64encode(open(root+'/assets/images/sara.png','rb').read()).decode()
+    teeth=''.join(ln(f"M{x} 67V80",2) for x in(43.500,53,62.500))
+    return {
+'17 Nervous':('#FFC94D',grad('g17','#FFD978','#FFB52E')+f'''{eye('n1',39.5,47,13,None,.5,p=.34)}{eye('n2',67,47,13,None,.5,p=.34)}{ln("M28 30.500c4-4.500 11-5.500 17-2.500",3.400)}{ln("M60 27c6-3 13-2 17.500 2.500",3.400)}<rect x="34" y="66.500" width="38" height="14" rx="6.500" fill="#fff" {ST}/>{teeth}{ln("M35 73.500H71",2)}{drop(80,64,.85)}'''),
+'18 Behind a mask':('#6B49C4',grad('g18','#8767DB','#4E3199')+f'''<circle cx="58" cy="53" r="28" fill="#FFAC4B" {ST}/>{eye('m2',70,45,8.5,'#F4902C',-.35,-.1,-10)}{ln("M62 69c6 3 12 0 15-6",3.200)}
+<g transform="translate(4.500 0) rotate(-14 42 58)"><path d="M22 38c12-5 26-5 38 0 1.500 20-3 38-19 43C25 76 20.500 58 22 38Z" fill="{CR}" {ST}/>{ln("M28.500 53c1.500-4.500 7-4.500 8.500 0M45 53c1.500-4.500 7-4.500 8.500 0",3)}<path d="M30.500 61.500H51.500c-.5 7-5 11-10.500 11s-10-4-10.500-11Z" fill="#FF6B4A" {ST}/></g>'''),
+'19 Zipped':('#16A596',grad('g19','#2CC4B3','#0E8577')+f'''{eye('z1',39,45,14,'#12907F',.42,-.42,4)}{eye('z2',69,45,14,'#12907F',.42,-.42,-4)}{ln("M31 72H75",9)}{ln("M31 72H75",4.200,"#FFE08A")}{''.join(ln(f"M{x} 69.600V74.400",1.700) for x in range(34,72,5))}<g transform="rotate(12 75 72)"><rect x="70.500" y="68" width="9" height="8" rx="2.500" fill="#FFC94D" {ST}/><rect x="72" y="76" width="6" height="9.500" rx="3" fill="#FFC94D" {ST}/></g>'''),
+'20 Cool liar':('#FFAC4B',grad('g20','#FFC97C','#FF9A2E')+f'''<image href="data:image/png;base64,{sara}" x="-15.200" y="18.600" width="128.800" height="128.800"/>{q(48.6,57.300,.46,"#FFAC4B",4.600)}{q(65.4,56.800,.42,"#FFAC4B",4.600)}'''),
+'21 Little angel':('#FF6B6B',grad('g21','#FF8D85','#F04E5A')+f'''<path d="M33 47C26 43 23 37 24 29C30 34 36 36 43 37Z M75 47C82 43 85 37 84 29C78 34 72 36 65 37Z" fill="#B3202E" {ST}/><path d="M22 112V68a32 32 0 0 1 64 0V112Z" fill="{CR}" {ST}/>{eye('s1',41.5,60,11,'#E9D3AE',.42,-.12,6)}{eye('s2',66.5,60,11,'#E9D3AE',.42,-.12,-6)}{ln("M42 78c5 6 17 7 24 0",3.400)}{ln("M64 77.500c1.300-.8 2.800-.6 4 .5",3)}<ellipse cx="54" cy="29" rx="15" ry="4.600" fill="none" stroke="{INK}" stroke-width="8.600"/><ellipse cx="54" cy="29" rx="15" ry="4.600" fill="none" stroke="#FFD84D" stroke-width="3.600"/>'''),
+'22 Wink':('#2B62D9',grad('g22','#4F86F2','#1C47A8')+f'''<g fill="#C9D6F2" {ST}><path d="M9 112V62c0-13 7-21 18-21s18 8 18 21V112Z"/><path d="M63 112V62c0-13 7-21 18-21s18 8 18 21V112Z"/></g>{eye('v1',26.5,58,4.600,None,.35,p=.5)}{eye('v2',81.5,58,4.600,None,-.35,p=.5)}
+<path d="M33 112V54c0-18 8-27 21-27s21 9 21 27V112Z" fill="#FFAC4B" {ST}/>{eye('w1',45.5,51,7.6,'#F4902C',.1,-.25,6)}{ln("M58 52.500c2-4.600 8.500-4.600 11-.5",3.600)}{ln("M44 67c5 6.500 14.500 6.500 19.500-2.500",3.600)}{ln("M61.500 64c1.500-.3 3 .4 3.600 1.800",3)}'''),
+}
